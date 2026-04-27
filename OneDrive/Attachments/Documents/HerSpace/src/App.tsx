@@ -6,6 +6,9 @@ import Home from './pages/Home';
 import Learn from './pages/Learn';
 import Ask from './pages/Ask';
 import Tracker from './pages/Tracker';
+import Services from './pages/Services';
+import AccessCard from './pages/AccessCard';
+import About from './pages/About';
 
 export default function App() {
   return (
@@ -15,10 +18,13 @@ export default function App() {
           <Navbar />
           <main className="flex-1">
             <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/learn" element={<Learn />} />
-              <Route path="/ask" element={<Ask />} />
-              <Route path="/tracker" element={<Tracker />} />
+              <Route path="/"            element={<Home />} />
+              <Route path="/learn"       element={<Learn />} />
+              <Route path="/ask"         element={<Ask />} />
+              <Route path="/tracker"     element={<Tracker />} />
+              <Route path="/services"    element={<Services />} />
+              <Route path="/access-card" element={<AccessCard />} />
+              <Route path="/about"       element={<About />} />
             </Routes>
           </main>
           <Footer />

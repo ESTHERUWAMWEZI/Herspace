@@ -11,10 +11,13 @@ export default function Navbar() {
   const location = useLocation();
 
   const links = [
-    { path: '/',        label: tr.nav_home },
-    { path: '/learn',   label: tr.nav_learn },
-    { path: '/ask',     label: tr.nav_ask },
-    { path: '/tracker', label: tr.nav_track },
+    { path: '/',            label: tr.nav_home },
+    { path: '/ask',         label: tr.nav_ask },
+    { path: '/tracker',     label: tr.nav_track },
+    { path: '/learn',       label: tr.nav_learn },
+    { path: '/services',    label: lang === 'en' ? 'Services'    : 'Serivisi' },
+    { path: '/access-card', label: lang === 'en' ? 'Access Card' : 'Ikarita' },
+    { path: '/about',       label: lang === 'en' ? 'About'       : 'Ibyacu' },
   ];
 
   const isActive = (path: string) =>
@@ -22,21 +25,21 @@ export default function Navbar() {
 
   return (
     <nav className="bg-white shadow-sm sticky top-0 z-50 border-b border-purple-100">
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
 
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 font-bold text-xl text-purple-700 select-none">
-          <Heart size={22} className="fill-pink-400 text-pink-400" />
+        <Link to="/" className="flex items-center gap-2 font-bold text-xl text-purple-700 select-none flex-shrink-0">
+          <Heart size={20} className="fill-pink-400 text-pink-400" />
           HerSpace
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden lg:flex items-center gap-5">
           {links.map(l => (
             <Link
               key={l.path}
               to={l.path}
-              className={`text-sm font-medium transition-colors pb-0.5 ${
+              className={`text-sm font-medium transition-colors whitespace-nowrap pb-0.5 ${
                 isActive(l.path)
                   ? 'text-purple-700 border-b-2 border-purple-500'
                   : 'text-gray-600 hover:text-purple-600'
@@ -46,23 +49,47 @@ export default function Navbar() {
             </Link>
           ))}
 
-          <button
-            onClick={() => setLang(lang === 'en' ? 'rw' : 'en')}
-            className="text-xs font-bold bg-purple-100 text-purple-700 px-3 py-1.5 rounded-full hover:bg-purple-200 transition-colors"
-            aria-label="Toggle language"
-          >
-            {lang === 'en' ? 'RW 🇷🇼' : 'EN 🇬🇧'}
-          </button>
+          {/* EN / RW toggle — matches screenshot style */}
+          <div className="flex items-center gap-1 ml-2 bg-gray-100 rounded-full p-0.5">
+            <button
+              onClick={() => setLang('en')}
+              className={`text-xs font-bold px-3 py-1 rounded-full transition-all ${
+                lang === 'en'
+                  ? 'bg-purple-600 text-white shadow'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              onClick={() => setLang('rw')}
+              className={`text-xs font-bold px-3 py-1 rounded-full transition-all ${
+                lang === 'rw'
+                  ? 'bg-purple-600 text-white shadow'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              RW
+            </button>
+          </div>
         </div>
 
         {/* Mobile controls */}
-        <div className="flex md:hidden items-center gap-2">
-          <button
-            onClick={() => setLang(lang === 'en' ? 'rw' : 'en')}
-            className="text-xs font-bold bg-purple-100 text-purple-700 px-2.5 py-1 rounded-full"
-          >
-            {lang === 'en' ? 'RW' : 'EN'}
-          </button>
+        <div className="flex lg:hidden items-center gap-2">
+          <div className="flex items-center gap-0.5 bg-gray-100 rounded-full p-0.5">
+            <button
+              onClick={() => setLang('en')}
+              className={`text-xs font-bold px-2.5 py-1 rounded-full transition-all ${
+                lang === 'en' ? 'bg-purple-600 text-white' : 'text-gray-500'
+              }`}
+            >EN</button>
+            <button
+              onClick={() => setLang('rw')}
+              className={`text-xs font-bold px-2.5 py-1 rounded-full transition-all ${
+                lang === 'rw' ? 'bg-purple-600 text-white' : 'text-gray-500'
+              }`}
+            >RW</button>
+          </div>
           <button
             onClick={() => setOpen(!open)}
             className="text-purple-700 p-1"
@@ -75,7 +102,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {open && (
-        <div className="md:hidden bg-white border-t border-purple-100 px-4 py-3 flex flex-col gap-1">
+        <div className="lg:hidden bg-white border-t border-purple-100 px-4 py-3 flex flex-col gap-1">
           {links.map(l => (
             <Link
               key={l.path}

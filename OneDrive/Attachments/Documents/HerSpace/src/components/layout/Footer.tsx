@@ -51,7 +51,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-purple-700 mt-8 pt-4 text-center text-purple-400 text-xs">
-          © 2025 HerSpace · Made with 💜 for young women in Rwanda
+          © 2026 HerSpace · Made with 💜 for young women in Rwanda
         </div>
       </div>
     </footer>

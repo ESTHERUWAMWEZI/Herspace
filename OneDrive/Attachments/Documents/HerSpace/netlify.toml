@@ -1,0 +1,16 @@
+[build]
+  command   = "npm run build"
+  publish   = "dist"
+  functions = "netlify/functions"
+
+# Route /api/ask → Netlify serverless function
+[[redirects]]
+  from   = "/api/ask"
+  to     = "/.netlify/functions/ask"
+  status = 200
+
+# SPA fallback — must be last
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200

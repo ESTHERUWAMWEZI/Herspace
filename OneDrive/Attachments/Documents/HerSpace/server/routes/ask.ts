@@ -21,50 +21,74 @@ Rules you MUST follow:
 7. Never discuss topics unrelated to health and wellness
 8. Never provide harmful information`;
 
+// Models tried in order — if the first is busy/quota-exceeded, try the next
+const MODEL_FALLBACK_LIST = [
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+];
+
 interface ChatMessage {
   role: 'user' | 'model';
   parts: string;
 }
 
-/** Attempt a Gemini request, retrying up to maxRetries times on 503 (overloaded). */
-async function askWithRetry(
-  apiKey: string,
-  modelName: string,
-  messages: ChatMessage[],
-  maxRetries = 3
-): Promise<string> {
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({
-    model: modelName,
-    systemInstruction: SYSTEM_PROMPT,
-  });
+function sleep(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 
-  const history = messages.slice(0, -1).map((m) => ({
+async function askGemini(apiKey: string, messages: ChatMessage[]): Promise<string> {
+  const genAI = new GoogleGenerativeAI(apiKey);
+
+  // Gemini requires history to start with a 'user' message.
+  // Strip any leading 'model' messages (e.g. the UI welcome message).
+  const rawHistory = messages.slice(0, -1);
+  const firstUserIdx = rawHistory.findIndex(m => m.role === 'user');
+  const history = (firstUserIdx === -1 ? [] : rawHistory.slice(firstUserIdx)).map(m => ({
     role: m.role,
     parts: [{ text: m.parts }],
   }));
+  const lastMessage = messages[messages.length - 1];
 
-  let attempt = 0;
-  while (attempt <= maxRetries) {
-    try {
-      const chat = model.startChat({ history });
-      const last = messages[messages.length - 1];
-      const result = await chat.sendMessage(last.parts);
-      return result.response.text();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      const is503 = msg.includes('503') || msg.includes('Service Unavailable') || msg.includes('high demand');
-      if (is503 && attempt < maxRetries) {
-        const delay = 2000 * (attempt + 1); // 2s, 4s, 6s
-        console.warn(`Gemini 503 on attempt ${attempt + 1}, retrying in ${delay}ms…`);
-        await new Promise(resolve => setTimeout(resolve, delay));
-        attempt++;
-      } else {
-        throw err;
+  let lastError: Error = new Error('No models available');
+
+  for (const modelName of MODEL_FALLBACK_LIST) {
+    // Try each model up to 3 times on 503
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          systemInstruction: SYSTEM_PROMPT,
+        });
+        const chat = model.startChat({ history });
+        const result = await chat.sendMessage(lastMessage.parts);
+        console.log(`[HerSpace] replied via ${modelName} (attempt ${attempt})`);
+        return result.response.text();
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const is503 = msg.includes('503') || msg.includes('Service Unavailable') || msg.includes('high demand');
+        const is429 = msg.includes('429') || msg.includes('quota');
+
+        lastError = err instanceof Error ? err : new Error(msg);
+
+        if (is429) {
+          // Quota exhausted on this model — skip to next model immediately
+          console.warn(`[HerSpace] quota exceeded on ${modelName}, trying next model`);
+          break;
+        } else if (is503 && attempt < 3) {
+          const delay = attempt * 3000;
+          console.warn(`[HerSpace] ${modelName} busy (attempt ${attempt}), retrying in ${delay}ms…`);
+          await sleep(delay);
+        } else {
+          // Non-retryable error or max retries reached
+          console.warn(`[HerSpace] ${modelName} failed: ${msg.slice(0, 80)}`);
+          break;
+        }
       }
     }
   }
-  throw new Error('Max retries exceeded');
+
+  throw lastError;
 }
 
 router.post('/ask', async (req: Request, res: Response) => {
@@ -83,24 +107,24 @@ router.post('/ask', async (req: Request, res: Response) => {
   }
 
   try {
-    const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-    const reply = await askWithRetry(process.env.GEMINI_API_KEY, modelName, messages);
+    const reply = await askGemini(process.env.GEMINI_API_KEY, messages);
     res.json({ reply });
   } catch (err: unknown) {
-    console.error('Gemini API error:', err);
     const raw = err instanceof Error ? err.message : String(err);
+    console.error('[HerSpace] All models failed:', raw.slice(0, 200));
 
-    // Return user-friendly messages for known error types
     if (raw.includes('429') || raw.includes('quota')) {
       res.status(429).json({
         error: 'The AI is very busy right now. Please wait a minute and try again.',
       });
     } else if (raw.includes('503') || raw.includes('Service Unavailable')) {
       res.status(503).json({
-        error: 'The AI service is temporarily unavailable. Please try again in a few moments.',
+        error: 'The AI service is temporarily unavailable. Please try again in a few seconds.',
       });
     } else {
-      res.status(500).json({ error: 'Something went wrong. Please try again.' });
+      res.status(500).json({
+        error: 'Something went wrong. Please try again.',
+      });
     }
   }
 });
