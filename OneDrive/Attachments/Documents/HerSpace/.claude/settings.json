@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/user/OneDrive/Attachments/Documents/**)",
+      "WebFetch(domain:lovable.dev)",
+      "Bash(npm install *)",
+      "Bash(npx tsc *)",
+      "Bash(npx vite *)",
+      "Bash(node -e ' *)"
+    ]
+  }
+}
